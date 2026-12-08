@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>AccessAI</title>
+	<link href="{{ url_for('static', filename='main.css') }}" rel="stylesheet" />
+
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+		integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" />
+</head>
+
+<body>
+	<div class="hero-gradient">
+
+		<div class="display-1 text-center text-white pb-3 fw-semibold"><svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" fill="currentColor" class="bi bi-code" viewBox="0 0 16 16">
+			<path d="M5.854 4.854a.5.5 0 1 0-.708-.708l-3.5 3.5a.5.5 0 0 0 0 .708l3.5 3.5a.5.5 0 0 0 .708-.708L2.707 8zm4.292 0a.5.5 0 0 1 .708-.708l3.5 3.5a.5.5 0 0 1 0 .708l-3.5 3.5a.5.5 0 0 1-.708-.708L13.293 8z"/>
+		  </svg>Access<span class="text-black">AI</span> <svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" fill="currentColor" class="bi bi-code-slash" viewBox="0 0 16 16">
+			<path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0m6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0"/>
+		  </svg>
+		</div>
+
+		<h1 class="typing-title display-6 text-center fw-bold"> Enhance <span class="text-white"> Viewer</span>
+			Experience.</h1>
+
+		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 130">
+			<path fill="#fff" fill-opacity="1"
+				d="M0,20L34.3,36C68.6,52,137,84,206,94.7C274.3,105,343,95,411,78.7C480,63,549,41,617,46.7C685.7,52,754,84,823,78.7C891.4,73,960,31,1029,25.3C1097.1,20,1166,52,1234,62.7C1302.9,73,1371,63,1406,57.3L1440,52L1440,320L0,320Z">
+			</path>
+		</svg>
+
+	</div>
+
+
+	<div class="container">
+		<h5 class="h4 text-center">Enter the link of the website below to get started.</h5>
+		<div class="row justify-content-center">
+			<div class="col-8">
+				<form action="/" method="POST" id="scan-form">
+					<div class="input-group m-3">
+						<span class="input-group-text" id="url-addon">
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+								class="bi bi-link-45deg" viewBox="0 0 16 16">
+								<path
+									d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1 1 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4 4 0 0 1-.128-1.287z" />
+								<path
+									d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z" />
+							</svg>
+						</span>
+						<input class="form-control" type="url" name="target_url" id="target_url"
+							placeholder="Enter website url..." aria-label="Website link" aria-describedby="url-addon"
+							required />
+						<button class="btn btn-success" type="submit" id="scan-btn">Submit</button>
+					</div>
+				</form>
+			</div>
+			<div class="col-6 d-flex justify-content-center">
+                {% if session_id %}
+                <form action="/verify" method="POST" id="verify-form">
+                    <input type="hidden" name="session_id" value="{{ session_id }}" />
+                    <button class="btn btn-success" type="submit" id="verify-btn">Verify fixes</button>
+                </form>
+                {% endif %}
+			</div>
+		</div>
+
+        {% if error %}
+            <div class="alert alert-warning mt-3" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if report %}
+        <div class="report mt-4">
+            <h2 class="pb-2">
+                Verification:
+                <span class="badge {{ 'bg-success' if report.verdict == 'PASS'
+                                     else 'bg-danger' if report.verdict in ('BROKEN', 'ERROR')
+                                     else 'bg-warning text-dark' }}">{{ report.verdict }}</span>
+            </h2>
+            {% if report.error %}
+                <p class="text-danger">{{ report.error }}</p>
+            {% endif %}
+            <ul class="list-unstyled font-monospace">
+                {% for check in report.checks %}
+                <li class="mb-1">
+                    <span class="{{ 'text-success' if check.passed else 'text-danger' }}">
+                        {{ '✓' if check.passed else '✗' }}
+                    </span>
+                    <strong>{{ '%-11s'|format(check.name) }}</strong>
+                    {{ check.summary }}
+                    {% if check.details %}
+                    <details class="ms-4">
+                        <summary>{{ check.details|length }} element(s)</summary>
+                        <ul>{% for d in check.details %}<li>{{ d }}</li>{% endfor %}</ul>
+                    </details>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="preview-box">
+            {% if output %}
+                <h2 class="pb-2">Output: </h2>
+                <iframe srcdoc="{{ output }}" width="100%" height="500px"
+                        sandbox="allow-same-origin"></iframe>
+		    {% endif %}
+        </div>
+
+	</div>
+
+	<script type="text/javascript" src="{{ url_for('static', filename='ui.js') }}"></script>
+	<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
+		integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r"
+		crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"
+		integrity="sha384-0pUGZvbkm6XF6gxjEnlmuGrJXVbNuzT9qBBavbLwCsOGabYfZo0T0to5eqruptLy"
+		crossorigin="anonymous"></script>
+</body>
+
+</html>
