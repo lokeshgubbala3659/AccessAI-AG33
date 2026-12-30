@@ -9,6 +9,62 @@
 
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
 		integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" />
+
+	<style>
+		/* Staggered fade-and-slide animation for verification check cards */
+		@keyframes slideUpFade {
+			from {
+				opacity: 0;
+				transform: translateY(12px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.check-card {
+			opacity: 0;
+			animation: slideUpFade 0.4s ease-out forwards;
+			border-left: 4px solid #dee2e6;
+			transition: transform 0.15s ease, box-shadow 0.15s ease;
+		}
+
+		.check-card:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+		}
+
+		.check-card.passed {
+			border-left-color: #198754;
+		}
+
+		.check-card.failed {
+			border-left-color: #dc3545;
+		}
+
+		/* Smooth width transition for Desktop / Mobile preview toggle */
+		#preview-frame-wrapper {
+			transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+			margin: 0 auto;
+			max-width: 100%;
+		}
+
+		#preview-frame-wrapper.mobile-view {
+			max-width: 390px;
+			border: 8px solid #212529;
+			border-radius: 24px;
+			overflow: hidden;
+			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+		}
+
+		/* Active tab toggle styling */
+		.viewport-toggle .btn.active {
+			background-color: #198754;
+			color: #fff;
+			border-color: #198754;
+		}
+	</style>
 </head>
 
 <body>
@@ -33,12 +89,12 @@
 	</div>
 
 
-	<div class="container">
+	<div class="container pb-5">
 		<h5 class="h4 text-center">Enter the link of the website below to get started.</h5>
 		<div class="row justify-content-center">
-			<div class="col-8">
+			<div class="col-md-8">
 				<form action="/" method="POST" id="scan-form">
-					<div class="input-group m-3">
+					<div class="input-group m-3 shadow-sm rounded">
 						<span class="input-group-text" id="url-addon">
 							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
 								class="bi bi-link-45deg" viewBox="0 0 16 16">
@@ -51,15 +107,21 @@
 						<input class="form-control" type="url" name="target_url" id="target_url"
 							placeholder="Enter website url..." aria-label="Website link" aria-describedby="url-addon"
 							required />
-						<button class="btn btn-success" type="submit" id="scan-btn">Submit</button>
+						<button class="btn btn-success px-4" type="submit" id="scan-btn">
+							<span class="btn-label">Submit</span>
+							<span class="spinner-border spinner-border-sm d-none ms-1" role="status" aria-hidden="true"></span>
+						</button>
 					</div>
 				</form>
 			</div>
-			<div class="col-6 d-flex justify-content-center">
+			<div class="col-md-6 d-flex justify-content-center">
                 {% if session_id %}
                 <form action="/verify" method="POST" id="verify-form">
                     <input type="hidden" name="session_id" value="{{ session_id }}" />
-                    <button class="btn btn-success" type="submit" id="verify-btn">Verify fixes</button>
+                    <button class="btn btn-success shadow-sm px-4" type="submit" id="verify-btn">
+						<span class="btn-label">Verify fixes</span>
+						<span class="spinner-border spinner-border-sm d-none ms-1" role="status" aria-hidden="true"></span>
+					</button>
                 </form>
                 {% endif %}
 			</div>
@@ -71,46 +133,114 @@
 
         {% if report %}
         <div class="report mt-4">
-            <h2 class="pb-2">
-                Verification:
-                <span class="badge {{ 'bg-success' if report.verdict == 'PASS'
-                                     else 'bg-danger' if report.verdict in ('BROKEN', 'ERROR')
-                                     else 'bg-warning text-dark' }}">{{ report.verdict }}</span>
-            </h2>
+			<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+				<h2 class="mb-0">
+					Verification:
+					<span class="badge {{ 'bg-success' if report.verdict == 'PASS'
+										 else 'bg-danger' if report.verdict in ('BROKEN', 'ERROR')
+										 else 'bg-warning text-dark' }}">{{ report.verdict }}</span>
+				</h2>
+				<div class="bg-light border rounded-pill px-3 py-1 fw-semibold font-monospace">
+					<span id="passed-counter" class="text-success" data-target="{{ report.checks | selectattr('passed') | list | length }}">0</span>
+					/ {{ report.checks | length }} checks passed
+				</div>
+			</div>
+
             {% if report.error %}
                 <p class="text-danger">{{ report.error }}</p>
             {% endif %}
-            <ul class="list-unstyled font-monospace">
+
+            <div class="row g-2">
                 {% for check in report.checks %}
-                <li class="mb-1">
-                    <span class="{{ 'text-success' if check.passed else 'text-danger' }}">
-                        {{ '✓' if check.passed else '✗' }}
-                    </span>
-                    <strong>{{ '%-11s'|format(check.name) }}</strong>
-                    {{ check.summary }}
-                    {% if check.details %}
-                    <details class="ms-4">
-                        <summary>{{ check.details|length }} element(s)</summary>
-                        <ul>{% for d in check.details %}<li>{{ d }}</li>{% endfor %}</ul>
-                    </details>
-                    {% endif %}
-                </li>
+                <div class="col-12">
+                    <div class="card check-card {{ 'passed' if check.passed else 'failed' }} p-3 shadow-sm"
+                         style="animation-delay: {{ loop.index0 * 0.08 }}s;">
+                        <div class="d-flex align-items-center justify-content-between font-monospace">
+                            <div>
+                                <span class="fs-5 me-2 {{ 'text-success' if check.passed else 'text-danger' }}">
+                                    {{ '✓' if check.passed else '✗' }}
+                                </span>
+                                <strong class="me-2">{{ check.name }}</strong>
+                                <span class="text-muted">{{ check.summary }}</span>
+                            </div>
+                        </div>
+                        {% if check.details %}
+                        <details class="ms-4 mt-2">
+                            <summary class="text-secondary small" style="cursor: pointer;">{{ check.details|length }} element(s)</summary>
+                            <ul class="small mb-0 mt-1">{% for d in check.details %}<li>{{ d }}</li>{% endfor %}</ul>
+                        </details>
+                        {% endif %}
+                    </div>
+                </div>
                 {% endfor %}
-            </ul>
+            </div>
         </div>
         {% endif %}
 
-        <div class="preview-box">
+        <div class="preview-box mt-4">
             {% if output %}
-                <h2 class="pb-2">Output: </h2>
-                <iframe srcdoc="{{ output }}" width="100%" height="500px"
-                        sandbox="allow-same-origin"></iframe>
+				<div class="d-flex flex-wrap align-items-center justify-content-between pb-2 gap-2">
+					<h2 class="mb-0">Output:</h2>
+					<div class="btn-group viewport-toggle" role="group" aria-label="Preview viewport">
+						<button type="button" class="btn btn-outline-secondary btn-sm active" id="btn-desktop">Desktop</button>
+						<button type="button" class="btn btn-outline-secondary btn-sm" id="btn-mobile">Mobile</button>
+					</div>
+				</div>
+				<div id="preview-frame-wrapper" class="border rounded shadow-sm bg-white">
+					<iframe srcdoc="{{ output }}" width="100%" height="520px"
+							sandbox="allow-same-origin" style="border: 0; display: block;"></iframe>
+				</div>
 		    {% endif %}
         </div>
 
 	</div>
 
 	<script type="text/javascript" src="{{ url_for('static', filename='ui.js') }}"></script>
+	<script>
+		// Loading spinners on form submit
+		document.querySelectorAll('#scan-form, #verify-form').forEach(form => {
+			form.addEventListener('submit', () => {
+				const btn = form.querySelector('button[type="submit"]');
+				if (!btn) return;
+				btn.disabled = true;
+				const spinner = btn.querySelector('.spinner-border');
+				if (spinner) spinner.classList.remove('d-none');
+			});
+		});
+
+		// Animated pass counter
+		const counterEl = document.getElementById('passed-counter');
+		if (counterEl) {
+			const target = parseInt(counterEl.dataset.target || '0', 10);
+			let current = 0;
+			const stepTime = target > 0 ? Math.max(40, Math.floor(500 / target)) : 0;
+			if (target > 0) {
+				const timer = setInterval(() => {
+					current += 1;
+					counterEl.textContent = current;
+					if (current >= target) clearInterval(timer);
+				}, stepTime);
+			}
+		}
+
+		// Desktop / Mobile preview toggle
+		const btnDesktop = document.getElementById('btn-desktop');
+		const btnMobile = document.getElementById('btn-mobile');
+		const wrapper = document.getElementById('preview-frame-wrapper');
+
+		if (btnDesktop && btnMobile && wrapper) {
+			btnDesktop.addEventListener('click', () => {
+				wrapper.classList.remove('mobile-view');
+				btnDesktop.classList.add('active');
+				btnMobile.classList.remove('active');
+			});
+			btnMobile.addEventListener('click', () => {
+				wrapper.classList.add('mobile-view');
+				btnMobile.classList.add('active');
+				btnDesktop.classList.remove('active');
+			});
+		}
+	</script>
 	<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
 		integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r"
 		crossorigin="anonymous"></script>
